@@ -15,6 +15,7 @@ Portable namespace/key storage for TurboWarp projects and server compilation. Te
 [**Open the demo in TurboWarp Editor**](https://turbowarp.org/editor?project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-kvs%2Fsamples%2Fsave-and-read-score.sb3) · [Download the SB3](https://kubohiroya.github.io/turbowarp-kvs/samples/save-and-read-score.sb3)
 
 Select **Run without sandbox**, then **Allow**, and click the green flag.
+The sample calls `setValue` on a demo-only namespace, then checks `getValue`, `hasKey` and `deleteKey` in turn.
 Read score 42; key exists before deletion and is absent after.
 
 Editable sources and expected results: [`samples/README.md`](samples/README.md).

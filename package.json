@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-kvs",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "A portable namespace and key value store extension for TurboWarp.",
   "author": {
     "name": "Hiroya Kubo",

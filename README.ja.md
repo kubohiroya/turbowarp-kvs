@@ -26,6 +26,12 @@ TurboWarp projectとserver compilerで共通利用するnamespace/key型の永�
 
 namespaceはlowercase identifierに限定します。keyはNFC正規化し、NULと`.`／`..` path segmentを拒否します。既存Asset Manager databaseのmigrationや削除は行いません。
 
+## 公開API（block以外）
+
+- `@kubohiroya/turbowarp-kvs/kvs-store`: 拡張のblockと同じtext storeをScratchなしで使えます。`KvsStore` interface（`set`/`get`/`has`/`delete`/`list`/`release`）、IndexedDB実装の`IndexedDbKvsStore`（database名`tw-kvs-values-v1`。constructorでテスト用に`IDBFactory`・database名・時計を差し替え可能）、`KvsError`（`code`は`KVS_NAMESPACE_INVALID`・`KVS_KEY_INVALID`・`KVS_STORAGE_FAILURE`など）、検証関数`normalizeNamespace`・`normalizeKey`を公開します。namespaceは`^[a-z][a-z0-9.-]{0,63}$`、keyはNFC正規化後1〜512文字です。
+- `@kubohiroya/turbowarp-kvs/opfs-binary-bundle-store`: `createOpfsBinaryBundleStore(options)`は、`BinaryObjectStore`（OPFS）とIndexedDB索引で動く`BinaryBundleStore`を返します。`databaseName`と`objectStore`が必須で、使う前に`await store.establish()`を呼びます。上限は`maxFilesPerBundle`（256）、`maxBundleBytes`（256 MiB）、`maxStoredBundles`（1024）、`maxStoreBytes`（256 MiB）、`ttlMs`（30日）、`recoveryBatchSize`で調整できます。
+- 他のsubpath（`binary-object-store`・`binary-bundle-store`・`session-binary-backing`）は[英語版](README.md)を参照してください。
+
 ## インストール
 
 ```sh

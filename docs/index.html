@@ -15,8 +15,27 @@
 
 :root{color-scheme:light dark}
 </style>
+  <link rel="alternate" hreflang="en" href="https://kubohiroya.github.io/turbowarp-kvs/">
+  <link rel="alternate" hreflang="ja" href="https://kubohiroya.github.io/turbowarp-kvs/ja/">
+  <link rel="stylesheet" href="./assets/package-overview.css">
 </head>
 <body>
+<section class="package-overview" data-package-overview aria-labelledby="overview-purpose">
+  <div class="overview-panel">
+    <p class="overview-name">KVS</p>
+    <h2 class="overview-purpose" id="overview-purpose">Save values by key.</h2>
+    <div class="overview-example" role="img" aria-label="Save 42 under the key score, read it back and check whether the key still exists after deletion.">
+      <span class="overview-value">score</span>
+      <span aria-hidden="true">→</span>
+      <span class="overview-value overview-result">42</span>
+    </div>
+  </div>
+</section>
+<div class="package-overview-guide">
+  <p>Save 42 under the key score, read it back and check whether the key still exists after deletion.</p>
+  <p><a href="https://kubohiroya.github.io/turbowarp-plus-editor/editor.html?lang=en&amp;project_url=https%3A%2F%2Fkubohiroya.github.io%2Fturbowarp-kvs%2Fsamples%2Fsave-and-read-score.sb3">Try in the editor</a> · <a href="https://github.com/kubohiroya/turbowarp-kvs/blob/main/README.md">Usage and requirements</a></p>
+</div>
+
   <main><p lang="en" class="complete-block-reference-link"><a href="#extension-block-reference">Complete block reference (5 blocks)</a></p>
     <h1>TurboWarp KVS</h1>
     <p>Portable namespace/key text and binary storage for TurboWarp projects.</p>
@@ -42,8 +61,7 @@
 <!-- END COMPLETE BLOCK REFERENCE -->
 <!-- The shared TurboWarp Plus header. It inserts itself at the top of the
      page in a shadow root, so it cannot disturb the styles below. -->
-<script type="module"
-        src="https://kubohiroya.github.io/turbowarp-plus-site-header/dist/auto.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-plus-site-header@0.2.1/dist/auto.js"></script>
 
 <section lang="ja" id="icon-update"><h2>アイコンの更新</h2>
 <p><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+CiAgPHJlY3QgeD0iNCIgeT0iOCIgd2lkdGg9IjQwIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzhBNTVENyIvPgogIDx0ZXh0IHk9IjI5LjQiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMTUiIGZvbnQtd2VpZ2h0PSJib2xkIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmIj48dHNwYW4geD0iMTQiPms8L3RzcGFuPjx0c3BhbiB4PSIyNCI+OjwvdHNwYW4+PHRzcGFuIHg9IjM0Ij52PC90c3Bhbj48L3RleHQ+Cjwvc3ZnPgo=" width="64" height="64" alt="TurboWarp-Kvs の新しいアイコン"> 引き出しと鍵で、キーと値を保存する機能を表します。 拡張一覧とブロックのアイコンに同じ図案を使用します。</p>

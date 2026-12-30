@@ -35,7 +35,7 @@ Load `dist/kvs.js` as an unsandboxed extension because browser persistence requi
 ## Installation
 
 ```sh
-pnpm add --save-exact @kubohiroya/turbowarp-kvs@0.7.3
+pnpm add --save-exact @kubohiroya/turbowarp-kvs@0.7.4
 ```
 
 ## Block reference

@@ -1,3 +1,4 @@
+import { openIndexedDB, requestResult, transactionComplete } from './indexeddb.js';
 function objectError(code, message, cause) {
     const error = new Error(message, cause === undefined ? undefined : { cause });
     Object.defineProperty(error, 'code', { value: code, enumerable: true });
@@ -285,8 +286,7 @@ export function createOpfsBinaryObjectStore(options = {}) {
     async function committedObjectMatches(location, descriptor, signal) {
         assertActive(released, signal);
         try {
-            const handle = await location.directory.getFileHandle(location.name);
-            const bytes = await readFileBytes(await handle.getFile(), signal);
+            const bytes = await readCommittedBytes(location, signal, false);
             await verify(bytes, descriptor, subtleCrypto);
             assertActive(released, signal);
             return true;
@@ -299,6 +299,24 @@ export function createOpfsBinaryObjectStore(options = {}) {
                 return false;
             }
             throw error;
+        }
+    }
+    async function readCommittedBytes(location, signal, retryMissing = true) {
+        for (let attempt = 0;; attempt += 1) {
+            assertActive(released, signal);
+            try {
+                const handle = await location.directory.getFileHandle(location.name);
+                return await readFileBytes(await handle.getFile(), signal);
+            }
+            catch (error) {
+                assertActive(released, signal);
+                const replaced = error instanceof DOMException && (error.name === 'NotReadableError' || retryMissing && error.name === 'NotFoundError');
+                if (!replaced || attempt >= 3) {
+                    throw error;
+                }
+                // A concurrent commit can invalidate both File snapshots and file handles.
+                await new Promise((resolve) => setTimeout(resolve, 20 * (attempt + 1)));
+            }
         }
     }
     function writableConflict(error) {
@@ -340,7 +358,7 @@ export function createOpfsBinaryObjectStore(options = {}) {
                         await copyFileToWritable(stagedFile, writable, operationOptions.signal);
                         activeWritables.delete(writable);
                         writable = null;
-                        const committed = await readFileBytes(await finalHandle.getFile(), operationOptions.signal);
+                        const committed = await readCommittedBytes(location, operationOptions.signal);
                         await verify(committed, descriptor, subtleCrypto);
                         break;
                     }
@@ -374,8 +392,7 @@ export function createOpfsBinaryObjectStore(options = {}) {
             assertActive(released, operationOptions.signal);
             try {
                 const location = await objectLocation(descriptor.key);
-                const handle = await location.directory.getFileHandle(location.name);
-                const bytes = await readFileBytes(await handle.getFile(), operationOptions.signal);
+                const bytes = await readCommittedBytes(location, operationOptions.signal);
                 assertActive(released, operationOptions.signal);
                 await verify(bytes, descriptor, subtleCrypto);
                 assertActive(released, operationOptions.signal);
@@ -411,11 +428,18 @@ export function createOpfsBinaryObjectStore(options = {}) {
                 assertActive(released, operationOptions.signal);
                 if (entry.kind !== 'file')
                     continue;
-                const file = await entry.getFile();
-                if (file.lastModified > createdBefore)
-                    continue;
-                await staging.removeEntry(entry.name);
-                removed += 1;
+                try {
+                    const file = await entry.getFile();
+                    if (file.lastModified > createdBefore)
+                        continue;
+                    await staging.removeEntry(entry.name);
+                    removed += 1;
+                }
+                catch (error) {
+                    // A concurrent writer or cleanup can remove a staged file after enumeration.
+                    if (!(error instanceof DOMException && error.name === 'NotFoundError'))
+                        throw error;
+                }
                 if (removed >= limit)
                     break;
             }
@@ -490,39 +514,25 @@ export function createIndexedDBBinaryObjectStore(options = {}) {
     let released = false;
     const open = () => {
         assertActive(released);
-        if (!indexedDB?.open) {
-            throw objectError('KVS_BINARY_OBJECT_INDEXEDDB_UNAVAILABLE', 'IndexedDB is unavailable.');
-        }
-        let request;
-        try {
-            request = indexedDB.open(databaseName, 1);
-        }
-        catch (error) {
-            throw objectError('KVS_BINARY_OBJECT_INDEXEDDB_UNAVAILABLE', 'IndexedDB open failed.', error);
-        }
-        return new Promise((resolve, reject) => {
-            request.onupgradeneeded = () => {
-                if (!request.result.objectStoreNames.contains('objects')) {
-                    request.result.createObjectStore('objects', { keyPath: 'key' });
+        return openIndexedDB({
+            factory: indexedDB,
+            name: databaseName,
+            version: 1,
+            upgrade(database) {
+                if (!database.objectStoreNames.contains('objects')) {
+                    database.createObjectStore('objects', { keyPath: 'key' });
                 }
-            };
-            request.onsuccess = () => {
-                request.result.onversionchange = () => request.result.close();
-                resolve(request.result);
-            };
-            request.onerror = () => reject(objectError('KVS_BINARY_OBJECT_INDEXEDDB_UNAVAILABLE', 'IndexedDB open failed.', request.error));
-            request.onblocked = () => reject(objectError('KVS_BINARY_OBJECT_INDEXEDDB_UNAVAILABLE', 'IndexedDB open was blocked.'));
+            },
+            errors: {
+                unavailable: () => objectError('KVS_BINARY_OBJECT_INDEXEDDB_UNAVAILABLE', 'IndexedDB is unavailable.'),
+                openThrew: (cause) => objectError('KVS_BINARY_OBJECT_INDEXEDDB_UNAVAILABLE', 'IndexedDB open failed.', cause),
+                requestFailed: (cause) => objectError('KVS_BINARY_OBJECT_INDEXEDDB_UNAVAILABLE', 'IndexedDB open failed.', cause),
+                blocked: () => objectError('KVS_BINARY_OBJECT_INDEXEDDB_UNAVAILABLE', 'IndexedDB open was blocked.')
+            }
         });
     };
-    const complete = (transaction) => new Promise((resolve, reject) => {
-        transaction.oncomplete = () => resolve();
-        transaction.onerror = () => reject(transaction.error ?? new Error('IndexedDB transaction failed.'));
-        transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB transaction aborted.'));
-    });
-    const result = (request) => new Promise((resolve, reject) => {
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed.'));
-    });
+    const complete = transactionComplete;
+    const result = requestResult;
     const store = {
         kind: 'indexeddb',
         async put(descriptorValue, source, operationOptions = {}) {

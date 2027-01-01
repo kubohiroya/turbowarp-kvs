@@ -3,7 +3,7 @@
 // Description: A portable namespace and key value store for TurboWarp.
 // By: Hiroya Kubo
 // License: MPL-2.0
-// Version: 0.7.4
+// Version: 0.7.5
 // Package: @kubohiroya/turbowarp-kvs
 // Repository: https://github.com/kubohiroya/turbowarp-kvs
 
